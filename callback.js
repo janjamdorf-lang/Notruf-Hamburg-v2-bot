@@ -11,7 +11,7 @@ module.exports = async (req, res) => {
 
   const clientId = process.env.DISCORD_CLIENT_ID || "1586403816167710722";
   const clientSecret = process.env.DISCORD_CLIENT_SECRET;
-  const redirectUri = process.env.DISCORD_REDIRECT_URI || "https://webseite-notruf-hambv2.vercel.app/";
+  const redirectUri = process.env.DISCORD_REDIRECT_URI || "https://notruf-hamburg-v2-bot.vercel.app/";
   if (!clientSecret) {
     return res.status(500).json({ error: "Server ist nicht eingerichtet (DISCORD_CLIENT_SECRET fehlt)." });
   }

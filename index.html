@@ -21,38 +21,39 @@
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
-header{border-bottom:1px solid var(--line);background:var(--card)}
-.bar{max-width:760px;margin:0 auto;padding:14px 16px;display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+header{position:sticky;top:0;z-index:5;border-bottom:1px solid var(--line);background:var(--card)}
+.bar{max-width:820px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
 .brand{font-weight:800;letter-spacing:.02em}
 .brand span{color:var(--accent)}
-main{max-width:760px;margin:0 auto;padding:24px 16px 48px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
-h1{font-size:1.5rem;margin:0 0 8px}
-h2{font-size:1.15rem;margin:18px 0 8px}
+#account{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+main{max-width:820px;margin:0 auto;padding:24px 16px 56px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;margin-bottom:18px}
+h1{font-size:1.6rem;margin:0 0 8px;line-height:1.25}
+h2{font-size:1.2rem;margin:0 0 8px}
 p{margin:0 0 12px}
 .muted{color:var(--muted)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:10px;padding:12px 18px;font:600 16px system-ui,sans-serif;background:var(--accent);color:var(--accent-text);text-decoration:none;cursor:pointer;min-height:44px}
 .btn.secondary{background:transparent;color:var(--text);border:1px solid var(--line)}
 .btn.discord{background:#5865f2;color:#fff}
-.btn:disabled{opacity:.6;cursor:wait}
 .btn.small{min-height:36px;padding:6px 12px;font-size:14px}
-.grid{display:grid;gap:12px;grid-template-columns:1fr;margin-top:16px}
-@media (min-width:560px){.grid{grid-template-columns:1fr 1fr}}
-.option{display:block;text-align:left;width:100%;padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);cursor:pointer;font:inherit}
-.option:hover{border-color:var(--accent)}
-.option strong{display:block;font-size:1.05rem}
+.btn:disabled{opacity:.6;cursor:wait}
+.grid{display:grid;gap:12px;grid-template-columns:1fr;margin-bottom:18px}
+@media (min-width:600px){.grid{grid-template-columns:1fr 1fr}}
+.option{display:block;text-align:left;width:100%;padding:20px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--text);cursor:pointer;font:inherit;transition:border-color .15s,transform .15s}
+.option:hover{border-color:var(--accent);transform:translateY(-1px)}
+.option strong{display:block;font-size:1.1rem;margin-bottom:2px}
 .option small{color:var(--muted)}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--line);object-fit:cover}
+.user-name{font-weight:600}
+.badge{font-size:.8rem;color:var(--ok);border:1px solid var(--ok);border-radius:999px;padding:2px 9px}
 label{display:block;font-weight:600;margin:14px 0 6px}
 input,select,textarea{width:100%;font:inherit;color:var(--text);background:var(--input);border:1px solid var(--line);border-radius:10px;padding:11px 12px;min-height:44px}
 textarea{min-height:110px;resize:vertical}
 .msg{margin-top:12px;padding:12px 14px;border-radius:10px;border:1px solid var(--line)}
 .msg.err{color:var(--err);border-color:var(--err)}
-.msg.ok{color:var(--ok);border-color:var(--ok)}
+.msg.info{color:var(--text);border-color:var(--accent)}
 .rules{padding-left:20px;margin:10px 0}
 .rules li{margin:6px 0}
-.user{display:flex;align-items:center;gap:10px;font-size:.95rem;flex-wrap:wrap}
-.avatar{width:32px;height:32px;border-radius:50%;background:var(--line)}
-.badge{font-size:.8rem;color:var(--ok);border:1px solid var(--ok);border-radius:999px;padding:2px 8px}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
 </style>
 </head>
@@ -60,18 +61,26 @@ textarea{min-height:110px;resize:vertical}
 <header>
   <div class="bar">
     <div class="brand">NOTRUF <span>HAMBURG</span> · Support</div>
-    <div id="user"></div>
+    <div id="account"></div>
   </div>
 </header>
+
 <main>
-  <div class="card" id="app"><p class="muted">Lade …</p></div>
+  <div id="app"><p class="muted">Lade …</p></div>
 </main>
 
 <script>
 const CLIENT_ID = "1586403816167710722";
-const REDIRECT_URI = "https://webseite-notruf-hambv2.vercel.app/";
+const REDIRECT_URI = "https://notruf-hamburg-v2-bot.vercel.app/";
 const LOGIN_URL = "https://discord.com/oauth2/authorize?client_id=" + CLIENT_ID +
   "&response_type=code&redirect_uri=" + encodeURIComponent(REDIRECT_URI) + "&scope=identify";
+
+const OPTIONS = [
+  { key: "endban", title: "Endban", desc: "Antrag auf Aufhebung eines Banns" },
+  { key: "report", title: "Spielreport", desc: "Einen Spieler melden" },
+  { key: "bug", title: "Bug melden", desc: "Einen Fehler im Spiel melden" },
+  { key: "creator", title: "Content Creator", desc: "Bewerbung als Content Creator" }
+];
 
 const FORMS = {
   endban: {
@@ -120,10 +129,11 @@ const CREATOR_RULES = {
 };
 
 const app = document.getElementById("app");
-const userBox = document.getElementById("user");
+const account = document.getElementById("account");
 let user = null;
-let current = "menu";
-let loginNotice = "";
+let view = "home";      // "home" | "endban" | "report" | "bug" | "creator-form" | "done"
+let notice = "";        // Hinweis auf der Startseite
+let notice_type = "info";
 
 const esc = s => String(s).replace(/[&<>"']/g, c =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -145,61 +155,62 @@ function hostOk(url, hosts) {
   return hosts.some(x => h === x || h.endsWith("." + x));
 }
 
-function renderUser() {
-  if (!user) { userBox.innerHTML = ""; return; }
+function renderAccount() {
+  if (!user) {
+    account.innerHTML = `<a class="btn discord small" href="${LOGIN_URL}">Mit Discord anmelden</a>`;
+    return;
+  }
   const av = user.avatar
     ? `<img class="avatar" alt="" src="https://cdn.discordapp.com/avatars/${encodeURIComponent(user.id)}/${encodeURIComponent(user.avatar)}.png?size=64">`
     : `<div class="avatar"></div>`;
-  userBox.innerHTML = `<div class="user">${av}<span>${esc(user.username)}</span>
+  account.innerHTML = `${av}
+    <span class="user-name">${esc(user.username)}</span>
     <span class="badge">✓ Verifiziert</span>
-    <button class="btn secondary small" id="logout">Abmelden</button></div>`;
+    <button class="btn secondary small" id="logout">Abmelden</button>`;
   document.getElementById("logout").onclick = logout;
 }
 
-function show(html) {
-  app.innerHTML = html;
+function noticeHtml() {
+  return notice ? `<div class="msg ${notice_type}">${esc(notice)}</div>` : "";
 }
 
-function viewLogin(notice) {
-  show(`<h1>Support</h1>
-    <p class="muted">Melde dich zuerst mit deinem Discord-Account an. Danach kannst du Anträge stellen und Meldungen abgeben.</p>
-    <div class="actions"><a class="btn discord" href="${LOGIN_URL}">Mit Discord anmelden</a></div>
-    ${notice ? `<div class="msg err">${esc(notice)}</div>` : ""}`);
-}
+function renderHome() {
+  const status = user
+    ? `<p class="muted">Du bist als <strong>${esc(user.username)}</strong> angemeldet und verifiziert. Wähle unten eine Option aus.</p>`
+    : `<p class="muted">Du kannst dir alles schon ansehen. Zum Absenden meldest du dich oben rechts mit Discord an.</p>`;
 
-function viewMenu() {
-  show(`<h1>Was möchtest du tun?</h1>
-    <p class="muted">Wähle eine Option aus.</p>
+  app.innerHTML = `
+    <section class="card">
+      <h1>Willkommen beim Notruf Hamburg Support</h1>
+      <p>Hier kannst du Entbannungsanträge stellen, Spieler melden, Bugs melden oder dich als Content Creator bewerben.</p>
+      ${status}
+      ${noticeHtml()}
+    </section>
+
     <div class="grid">
-      <button class="option" data-go="endban"><strong>Endban</strong><small>Antrag auf Aufhebung eines Banns</small></button>
-      <button class="option" data-go="report"><strong>Spielreport</strong><small>Einen Spieler melden</small></button>
-      <button class="option" data-go="bug"><strong>Bug melden</strong><small>Einen Fehler im Spiel melden</small></button>
-      <button class="option" data-go="creator"><strong>Content Creator</strong><small>Bewerbung als Content Creator</small></button>
-    </div>`);
+      ${OPTIONS.map(o => `<button class="option" data-go="${o.key}">
+        <strong>${o.title}</strong><small>${o.desc}</small></button>`).join("")}
+    </div>
+
+    <section class="card" id="creator">
+      <h2>Content Creator werden</h2>
+      <p>Du erstellst Videos über Notruf Hamburg auf YouTube oder TikTok? Dann kannst du dich hier als Content Creator bewerben.
+      Du wählst die Plattform, auf der du aktiver bist. Das Team prüft deine Angaben, bevor du freigeschaltet wirst.</p>
+      <h2>Voraussetzungen</h2>
+      <ul class="rules">
+        <li><strong>YouTube:</strong> mindestens 500 Abonnenten und ein Video mit mindestens 600 Aufrufen</li>
+        <li><strong>TikTok:</strong> mindestens 1.000 Follower und ein Video mit mindestens 1.000 Aufrufen</li>
+        <li>Du brauchst den Link zu deinem Kanal bzw. Profil und den Link zu deinem Video</li>
+      </ul>
+      <p class="muted">Falsche Angaben führen zur Ablehnung der Bewerbung.</p>
+      <div class="actions"><button class="btn" data-go="creator-form">Jetzt bewerben</button></div>
+    </section>`;
+
   app.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
 }
 
-function viewCreatorIntro() {
-  show(`<h1>Content Creator werden</h1>
-    <p>Du erstellst Videos über Notruf Hamburg auf YouTube oder TikTok? Dann kannst du dich hier als Content Creator bewerben.
-    Du wählst eine Plattform aus, je nachdem wo du aktiver bist. Das Team prüft deine Angaben, bevor du freigeschaltet wirst.</p>
-    <h2>Voraussetzungen</h2>
-    <ul class="rules">
-      <li><strong>YouTube:</strong> mindestens 500 Abonnenten und ein Video mit mindestens 600 Aufrufen</li>
-      <li><strong>TikTok:</strong> mindestens 1.000 Follower und ein Video mit mindestens 1.000 Aufrufen</li>
-      <li>Du brauchst den Link zu deinem YouTube- bzw. TikTok-Kanal und den Link zu deinem Video</li>
-    </ul>
-    <p class="muted">Falsche Angaben führen zur Ablehnung der Bewerbung.</p>
-    <div class="actions">
-      <button class="btn" id="apply">Jetzt bewerben</button>
-      <button class="btn secondary" id="back">Zurück</button>
-    </div>`);
-  document.getElementById("apply").onclick = () => go("creator-form");
-  document.getElementById("back").onclick = () => go("menu");
-}
-
-function viewForm(type) {
-  const cfg = type === "creator"
+function renderForm(type) {
+  const cfg = type === "creator-form"
     ? { title: "Content-Creator-Bewerbung", intro: "Gib deine Daten ein. Alle Felder mit * sind Pflicht.", fields: CREATOR_FIELDS }
     : FORMS[type];
 
@@ -219,7 +230,8 @@ function viewForm(type) {
     return `<label for="${id}">${esc(f.label)}${star}</label>${input}`;
   }).join("");
 
-  show(`<h1>${esc(cfg.title)}</h1>
+  app.innerHTML = `<section class="card">
+    <h1>${esc(cfg.title)}</h1>
     <p class="muted">${esc(cfg.intro)}</p>
     <form id="f" novalidate>
       ${fieldsHtml}
@@ -228,23 +240,27 @@ function viewForm(type) {
         <button class="btn" type="submit" id="send">Absenden</button>
         <button class="btn secondary" type="button" id="back">Zurück</button>
       </div>
-    </form>`);
+    </form>
+  </section>`;
 
-  document.getElementById("back").onclick = () => go(type === "creator" ? "creator" : "menu");
+  document.getElementById("back").onclick = () => go("home");
   document.getElementById("f").onsubmit = e => { e.preventDefault(); submitForm(type, e.target); };
 }
 
-function viewDone() {
-  show(`<h1>Danke!</h1>
+function renderDone() {
+  app.innerHTML = `<section class="card">
+    <h1>Danke!</h1>
     <p>Deine Anfrage ist bei uns angekommen. Das Team meldet sich bei dir über Discord.</p>
-    <div class="actions"><button class="btn" id="home">Zurück zum Menü</button></div>`);
-  document.getElementById("home").onclick = () => go("menu");
+    <div class="actions"><button class="btn" id="home">Zurück zur Startseite</button></div>
+  </section>`;
+  document.getElementById("home").onclick = () => go("home");
 }
 
 async function submitForm(type, form) {
   const msg = document.getElementById("msg");
   const btn = document.getElementById("send");
-  const fields = type === "creator" ? CREATOR_FIELDS : FORMS[type].fields;
+  const fields = type === "creator-form" ? CREATOR_FIELDS : FORMS[type].fields;
+  const apiType = type === "creator-form" ? "creator" : type;
   const data = {};
   const problems = [];
 
@@ -259,7 +275,7 @@ async function submitForm(type, form) {
     }
   }
 
-  if (type === "creator" && problems.length === 0) {
+  if (apiType === "creator" && problems.length === 0) {
     const rule = CREATOR_RULES[data.platform];
     if (!hostOk(data.profileUrl, rule.hosts)) problems.push(`Der Profil-Link passt nicht zu ${data.platform}.`);
     if (!hostOk(data.videoUrl, rule.hosts)) problems.push(`Der Video-Link passt nicht zu ${data.platform}.`);
@@ -275,8 +291,9 @@ async function submitForm(type, form) {
   btn.disabled = true;
   btn.textContent = "Wird gesendet …";
   try {
-    await api("/api/submit", { method: "POST", body: JSON.stringify({ type, data }) });
-    viewDone();
+    await api("/api/submit", { method: "POST", body: JSON.stringify({ type: apiType, data }) });
+    view = "done";
+    render();
   } catch (err) {
     msg.innerHTML = `<div class="msg err">${esc(err.message)}</div>`;
     btn.disabled = false;
@@ -284,30 +301,35 @@ async function submitForm(type, form) {
   }
 }
 
-function route() {
-  if (!user) return viewLogin(loginNotice);
-  switch (current) {
-    case "menu": return viewMenu();
-    case "creator": return viewCreatorIntro();
-    case "creator-form": return viewForm("creator");
-    case "endban":
-    case "report":
-    case "bug": return viewForm(current);
-    default: return viewMenu();
-  }
+function render() {
+  renderAccount();
+  if (view === "home") return renderHome();
+  if (view === "done") return renderDone();
+  return renderForm(view);
 }
 
-function go(view) {
-  current = view;
-  route();
+function go(target) {
+  notice = "";
+  if (target !== "home" && !user) {
+    notice = "Bitte melde dich zuerst oben rechts mit Discord an, um fortzufahren.";
+    notice_type = "info";
+    view = "home";
+    render();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+  view = target;
+  render();
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 async function logout() {
   try { await api("/api/session", { method: "DELETE" }); } catch (e) {}
   user = null;
-  current = "menu";
-  renderUser();
-  route();
+  view = "home";
+  notice = "Du wurdest abgemeldet.";
+  notice_type = "info";
+  render();
 }
 
 async function init() {
@@ -315,13 +337,14 @@ async function init() {
   const code = params.get("code");
   const err = params.get("error");
   if (code || err) history.replaceState({}, "", location.pathname);
-  if (err) loginNotice = "Die Anmeldung mit Discord wurde abgebrochen.";
+  if (err) { notice = "Die Anmeldung mit Discord wurde abgebrochen."; notice_type = "err"; }
 
   if (code) {
     try {
       await api("/api/callback", { method: "POST", body: JSON.stringify({ code }) });
     } catch (e) {
-      loginNotice = e.message;
+      notice = e.message;
+      notice_type = "err";
     }
   }
 
@@ -329,10 +352,14 @@ async function init() {
     user = (await api("/api/session")).user;
   } catch (e) {
     user = null;
-    if (!loginNotice) loginNotice = "Der Server ist gerade nicht erreichbar.";
+    if (!notice) { notice = "Der Server ist gerade nicht erreichbar."; notice_type = "err"; }
   }
-  renderUser();
-  route();
+
+  if (user && code) {
+    notice = `Erfolgreich angemeldet als ${user.username}.`;
+    notice_type = "info";
+  }
+  render();
 }
 
 init();

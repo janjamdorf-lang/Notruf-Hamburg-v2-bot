@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notruf Hamburg Support</title>
+<style>
+:root{
+  --bg:#f1f5fb;--card:#ffffff;--line:#d7e0ee;--text:#0f1a2e;--muted:#55657f;
+  --accent:#e11d48;--accent-text:#ffffff;--ok:#15803d;--err:#b91c1c;--input:#f8fafd;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0b1220;--card:#131d30;--line:#22304a;--text:#e6edf8;--muted:#9fb0cc;
+    --accent:#f43f5e;--accent-text:#ffffff;--ok:#4ade80;--err:#f87171;--input:#0e1828;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0b1220;--card:#131d30;--line:#22304a;--text:#e6edf8;--muted:#9fb0cc;
+  --accent:#f43f5e;--accent-text:#ffffff;--ok:#4ade80;--err:#f87171;--input:#0e1828;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+header{border-bottom:1px solid var(--line);background:var(--card)}
+.bar{max-width:760px;margin:0 auto;padding:14px 16px;display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+.brand{font-weight:800;letter-spacing:.02em}
+.brand span{color:var(--accent)}
+main{max-width:760px;margin:0 auto;padding:24px 16px 48px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+h1{font-size:1.5rem;margin:0 0 8px}
+h2{font-size:1.15rem;margin:18px 0 8px}
+p{margin:0 0 12px}
+.muted{color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:10px;padding:12px 18px;font:600 16px system-ui,sans-serif;background:var(--accent);color:var(--accent-text);text-decoration:none;cursor:pointer;min-height:44px}
+.btn.secondary{background:transparent;color:var(--text);border:1px solid var(--line)}
+.btn.discord{background:#5865f2;color:#fff}
+.btn:disabled{opacity:.6;cursor:wait}
+.btn.small{min-height:36px;padding:6px 12px;font-size:14px}
+.grid{display:grid;gap:12px;grid-template-columns:1fr;margin-top:16px}
+@media (min-width:560px){.grid{grid-template-columns:1fr 1fr}}
+.option{display:block;text-align:left;width:100%;padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);cursor:pointer;font:inherit}
+.option:hover{border-color:var(--accent)}
+.option strong{display:block;font-size:1.05rem}
+.option small{color:var(--muted)}
+label{display:block;font-weight:600;margin:14px 0 6px}
+input,select,textarea{width:100%;font:inherit;color:var(--text);background:var(--input);border:1px solid var(--line);border-radius:10px;padding:11px 12px;min-height:44px}
+textarea{min-height:110px;resize:vertical}
+.msg{margin-top:12px;padding:12px 14px;border-radius:10px;border:1px solid var(--line)}
+.msg.err{color:var(--err);border-color:var(--err)}
+.msg.ok{color:var(--ok);border-color:var(--ok)}
+.rules{padding-left:20px;margin:10px 0}
+.rules li{margin:6px 0}
+.user{display:flex;align-items:center;gap:10px;font-size:.95rem;flex-wrap:wrap}
+.avatar{width:32px;height:32px;border-radius:50%;background:var(--line)}
+.badge{font-size:.8rem;color:var(--ok);border:1px solid var(--ok);border-radius:999px;padding:2px 8px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand">NOTRUF <span>HAMBURG</span> · Support</div>
+    <div id="user"></div>
+  </div>
+</header>
+<main>
+  <div class="card" id="app"><p class="muted">Lade …</p></div>
+</main>
+
+<script>
+const CLIENT_ID = "1586403816167710722";
+const REDIRECT_URI = "https://webseite-notruf-hambv2.vercel.app/";
+const LOGIN_URL = "https://discord.com/oauth2/authorize?client_id=" + CLIENT_ID +
+  "&response_type=code&redirect_uri=" + encodeURIComponent(REDIRECT_URI) + "&scope=identify";
+
+const FORMS = {
+  endban: {
+    title: "Endban",
+    intro: "Du bist gesperrt und möchtest einen Entbannungsantrag stellen? Fülle das Formular ehrlich aus. Das Team prüft jeden Antrag.",
+    fields: [
+      { name: "robloxName", label: "Dein Roblox-Name", req: true, max: 60 },
+      { name: "reason", label: "Grund des Banns (falls bekannt)", req: false, max: 200 },
+      { name: "appeal", label: "Warum soll der Bann aufgehoben werden?", type: "textarea", req: true, max: 1500 }
+    ]
+  },
+  report: {
+    title: "Spielreport",
+    intro: "Melde einen Spieler, der gegen die Regeln verstößt. Je genauer die Angaben, desto schneller können wir prüfen.",
+    fields: [
+      { name: "reported", label: "Name des gemeldeten Spielers", req: true, max: 60 },
+      { name: "description", label: "Was ist passiert?", type: "textarea", req: true, max: 1500 },
+      { name: "evidence", label: "Beweis-Link (Clip oder Screenshot)", type: "url", req: false, max: 300 }
+    ]
+  },
+  bug: {
+    title: "Bug melden",
+    intro: "Hast du einen Fehler im Spiel gefunden? Beschreibe ihn so genau wie möglich.",
+    fields: [
+      { name: "title", label: "Kurzer Titel", req: true, max: 120 },
+      { name: "area", label: "Bereich", type: "select", req: true,
+        options: ["Fahrzeuge", "HUD / Hub", "Handy", "Polizei", "Feuerwehr", "Rettungsdienst", "Sonstiges"] },
+      { name: "steps", label: "Schritte, um den Bug auszulösen", type: "textarea", req: true, max: 1500 },
+      { name: "expected", label: "Was passiert stattdessen?", type: "textarea", req: true, max: 800 }
+    ]
+  }
+};
+
+const CREATOR_FIELDS = [
+  { name: "platform", label: "Plattform", type: "select", req: true, options: ["YouTube", "TikTok"] },
+  { name: "profileUrl", label: "Link zu deinem Kanal / Profil", type: "url", req: true, max: 200 },
+  { name: "subscribers", label: "Abonnenten (YouTube) bzw. Follower (TikTok)", type: "number", req: true },
+  { name: "videoUrl", label: "Link zu deinem Video", type: "url", req: true, max: 200 },
+  { name: "views", label: "Aufrufe dieses Videos", type: "number", req: true },
+  { name: "note", label: "Anmerkung (optional)", type: "textarea", req: false, max: 500 }
+];
+
+const CREATOR_RULES = {
+  YouTube: { minSubs: 500, minViews: 600, hosts: ["youtube.com", "youtu.be"], subsLabel: "Abonnenten" },
+  TikTok:  { minSubs: 1000, minViews: 1000, hosts: ["tiktok.com"], subsLabel: "Follower" }
+};
+
+const app = document.getElementById("app");
+const userBox = document.getElementById("user");
+let user = null;
+let current = "menu";
+let loginNotice = "";
+
+const esc = s => String(s).replace(/[&<>"']/g, c =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, {
+    credentials: "same-origin",
+    ...opts,
+    headers: { "Content-Type": "application/json", ...(opts.headers || {}) }
+  });
+  let data = {};
+  try { data = await res.json(); } catch (e) {}
+  if (!res.ok) throw new Error(data.error || ("Fehler " + res.status));
+  return data;
+}
+
+function hostOk(url, hosts) {
+  const h = new URL(url).hostname.replace(/^www\./, "");
+  return hosts.some(x => h === x || h.endsWith("." + x));
+}
+
+function renderUser() {
+  if (!user) { userBox.innerHTML = ""; return; }
+  const av = user.avatar
+    ? `<img class="avatar" alt="" src="https://cdn.discordapp.com/avatars/${encodeURIComponent(user.id)}/${encodeURIComponent(user.avatar)}.png?size=64">`
+    : `<div class="avatar"></div>`;
+  userBox.innerHTML = `<div class="user">${av}<span>${esc(user.username)}</span>
+    <span class="badge">✓ Verifiziert</span>
+    <button class="btn secondary small" id="logout">Abmelden</button></div>`;
+  document.getElementById("logout").onclick = logout;
+}
+
+function show(html) {
+  app.innerHTML = html;
+}
+
+function viewLogin(notice) {
+  show(`<h1>Support</h1>
+    <p class="muted">Melde dich zuerst mit deinem Discord-Account an. Danach kannst du Anträge stellen und Meldungen abgeben.</p>
+    <div class="actions"><a class="btn discord" href="${LOGIN_URL}">Mit Discord anmelden</a></div>
+    ${notice ? `<div class="msg err">${esc(notice)}</div>` : ""}`);
+}
+
+function viewMenu() {
+  show(`<h1>Was möchtest du tun?</h1>
+    <p class="muted">Wähle eine Option aus.</p>
+    <div class="grid">
+      <button class="option" data-go="endban"><strong>Endban</strong><small>Antrag auf Aufhebung eines Banns</small></button>
+      <button class="option" data-go="report"><strong>Spielreport</strong><small>Einen Spieler melden</small></button>
+      <button class="option" data-go="bug"><strong>Bug melden</strong><small>Einen Fehler im Spiel melden</small></button>
+      <button class="option" data-go="creator"><strong>Content Creator</strong><small>Bewerbung als Content Creator</small></button>
+    </div>`);
+  app.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
+}
+
+function viewCreatorIntro() {
+  show(`<h1>Content Creator werden</h1>
+    <p>Du erstellst Videos über Notruf Hamburg auf YouTube oder TikTok? Dann kannst du dich hier als Content Creator bewerben.
+    Du wählst eine Plattform aus, je nachdem wo du aktiver bist. Das Team prüft deine Angaben, bevor du freigeschaltet wirst.</p>
+    <h2>Voraussetzungen</h2>
+    <ul class="rules">
+      <li><strong>YouTube:</strong> mindestens 500 Abonnenten und ein Video mit mindestens 600 Aufrufen</li>
+      <li><strong>TikTok:</strong> mindestens 1.000 Follower und ein Video mit mindestens 1.000 Aufrufen</li>
+      <li>Du brauchst den Link zu deinem YouTube- bzw. TikTok-Kanal und den Link zu deinem Video</li>
+    </ul>
+    <p class="muted">Falsche Angaben führen zur Ablehnung der Bewerbung.</p>
+    <div class="actions">
+      <button class="btn" id="apply">Jetzt bewerben</button>
+      <button class="btn secondary" id="back">Zurück</button>
+    </div>`);
+  document.getElementById("apply").onclick = () => go("creator-form");
+  document.getElementById("back").onclick = () => go("menu");
+}
+
+function viewForm(type) {
+  const cfg = type === "creator"
+    ? { title: "Content-Creator-Bewerbung", intro: "Gib deine Daten ein. Alle Felder mit * sind Pflicht.", fields: CREATOR_FIELDS }
+    : FORMS[type];
+
+  const fieldsHtml = cfg.fields.map(f => {
+    const id = "f_" + f.name;
+    const star = f.req ? " *" : "";
+    let input;
+    if (f.type === "textarea") {
+      input = `<textarea id="${id}" name="${f.name}" ${f.max ? `maxlength="${f.max}"` : ""}></textarea>`;
+    } else if (f.type === "select") {
+      input = `<select id="${id}" name="${f.name}"><option value="">Bitte wählen</option>${
+        f.options.map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join("")}</select>`;
+    } else {
+      const t = f.type === "url" ? "url" : f.type === "number" ? "number" : "text";
+      input = `<input id="${id}" name="${f.name}" type="${t}" ${f.max ? `maxlength="${f.max}"` : ""} ${f.type === "number" ? 'min="0" step="1"' : ""}>`;
+    }
+    return `<label for="${id}">${esc(f.label)}${star}</label>${input}`;
+  }).join("");
+
+  show(`<h1>${esc(cfg.title)}</h1>
+    <p class="muted">${esc(cfg.intro)}</p>
+    <form id="f" novalidate>
+      ${fieldsHtml}
+      <div id="msg"></div>
+      <div class="actions">
+        <button class="btn" type="submit" id="send">Absenden</button>
+        <button class="btn secondary" type="button" id="back">Zurück</button>
+      </div>
+    </form>`);
+
+  document.getElementById("back").onclick = () => go(type === "creator" ? "creator" : "menu");
+  document.getElementById("f").onsubmit = e => { e.preventDefault(); submitForm(type, e.target); };
+}
+
+function viewDone() {
+  show(`<h1>Danke!</h1>
+    <p>Deine Anfrage ist bei uns angekommen. Das Team meldet sich bei dir über Discord.</p>
+    <div class="actions"><button class="btn" id="home">Zurück zum Menü</button></div>`);
+  document.getElementById("home").onclick = () => go("menu");
+}
+
+async function submitForm(type, form) {
+  const msg = document.getElementById("msg");
+  const btn = document.getElementById("send");
+  const fields = type === "creator" ? CREATOR_FIELDS : FORMS[type].fields;
+  const data = {};
+  const problems = [];
+
+  for (const f of fields) {
+    const v = (form.elements[f.name].value || "").trim();
+    data[f.name] = v;
+    if (f.req && !v) { problems.push(`Pflichtfeld fehlt: ${f.label}`); continue; }
+    if (f.max && v.length > f.max) problems.push(`${f.label}: maximal ${f.max} Zeichen.`);
+    if (f.type === "url" && v) {
+      try { if (new URL(v).protocol !== "https:") throw new Error(); }
+      catch { problems.push(`${f.label}: bitte einen gültigen Link mit https:// eingeben.`); }
+    }
+  }
+
+  if (type === "creator" && problems.length === 0) {
+    const rule = CREATOR_RULES[data.platform];
+    if (!hostOk(data.profileUrl, rule.hosts)) problems.push(`Der Profil-Link passt nicht zu ${data.platform}.`);
+    if (!hostOk(data.videoUrl, rule.hosts)) problems.push(`Der Video-Link passt nicht zu ${data.platform}.`);
+    if (Number(data.subscribers) < rule.minSubs) problems.push(`Für ${data.platform} brauchst du mindestens ${rule.minSubs} ${rule.subsLabel}.`);
+    if (Number(data.views) < rule.minViews) problems.push(`Das Video braucht mindestens ${rule.minViews} Aufrufe.`);
+  }
+
+  if (problems.length) {
+    msg.innerHTML = problems.map(p => `<div class="msg err">${esc(p)}</div>`).join("");
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = "Wird gesendet …";
+  try {
+    await api("/api/submit", { method: "POST", body: JSON.stringify({ type, data }) });
+    viewDone();
+  } catch (err) {
+    msg.innerHTML = `<div class="msg err">${esc(err.message)}</div>`;
+    btn.disabled = false;
+    btn.textContent = "Absenden";
+  }
+}
+
+function route() {
+  if (!user) return viewLogin(loginNotice);
+  switch (current) {
+    case "menu": return viewMenu();
+    case "creator": return viewCreatorIntro();
+    case "creator-form": return viewForm("creator");
+    case "endban":
+    case "report":
+    case "bug": return viewForm(current);
+    default: return viewMenu();
+  }
+}
+
+function go(view) {
+  current = view;
+  route();
+}
+
+async function logout() {
+  try { await api("/api/session", { method: "DELETE" }); } catch (e) {}
+  user = null;
+  current = "menu";
+  renderUser();
+  route();
+}
+
+async function init() {
+  const params = new URLSearchParams(location.search);
+  const code = params.get("code");
+  const err = params.get("error");
+  if (code || err) history.replaceState({}, "", location.pathname);
+  if (err) loginNotice = "Die Anmeldung mit Discord wurde abgebrochen.";
+
+  if (code) {
+    try {
+      await api("/api/callback", { method: "POST", body: JSON.stringify({ code }) });
+    } catch (e) {
+      loginNotice = e.message;
+    }
+  }
+
+  try {
+    user = (await api("/api/session")).user;
+  } catch (e) {
+    user = null;
+    if (!loginNotice) loginNotice = "Der Server ist gerade nicht erreichbar.";
+  }
+  renderUser();
+  route();
+}
+
+init();
+</script>
+</body>
+</html>
